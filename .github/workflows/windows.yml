@@ -41,7 +41,7 @@ jobs:
       - name: Build Windows application
         run: cargo build --release --locked
 
-      - name: Package per-user installer
+      - name: Package Windows installers
         run: |
           $ErrorActionPreference = 'Stop'
           $package = (Get-Content Cargo.toml | Select-String '^version = "([^"]+)"$').Matches.Groups[1].Value
@@ -59,14 +59,20 @@ jobs:
           $name = "GraphiteLab-$package-win-x64-Setup"
           & "$tool\tools\ISCC.exe" "/F$name" installer\GraphiteLab.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $hash = (Get-FileHash "dist\$name.exe").Hash
-          "$hash  $name.exe" | Set-Content dist\SHA256SUMS.txt -Encoding ascii
+          $import = "GraphiteLab-$package-win-x64-Driver-Import"
+          & "$tool\tools\ISCC.exe" /DImportDrivers "/F$import" installer\GraphiteLab.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $checks = foreach ($file in @("$name.exe", "$import.exe")) {
+            $hash = (Get-FileHash "dist\$file").Hash
+            "$hash  $file"
+          }
+          $checks | Set-Content dist\SHA256SUMS.txt -Encoding ascii
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: graphite-lab-windows-x64
           path: |
-            dist/*-Setup.exe
+            dist/GraphiteLab-*.exe
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14

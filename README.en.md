@@ -14,11 +14,15 @@ Graphite Lab is an unofficial Windows app for the **io Graphite 2 Pro Wireless**
 
 The app reads the receiver on launch and every 30 seconds. Click **Обновить** to refresh immediately. Click **Заряд** to see the source and time of the last reading.
 
+## Install with the C-Media driver
+
+The same release offers `GraphiteLab-0.3.1-win-x64-Driver-Import.exe` for Windows 11 x64. Run it as administrator and select your original `io_graphite_2_pro_wireless_audio_center_x64_Setup_1.0.8.exe` for this model. Setup downloads an open-source extractor, verifies the original file's SHA-256, and extracts the signed audio packages. Windows installs them alongside Graphite Lab. Internet access is required for extraction. Audio may briefly disconnect. Uninstalling Graphite Lab leaves the audio drivers installed.
+
 ## Compatibility and battery reporting
 
 Tested on Windows 11 x64 with receiver `VID_4C4A&PID_4155`, USB revision `0012`, firmware `0309` and [Microsoft USB Audio](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/supported-usb-classes). Playback and microphone streams opened at 48 kHz. Volume, mute and both hardware effect switches passed readback tests. These checks do not measure acoustic quality.
 
-The installer does not install drivers or io Audio Center. Existing drivers can stay installed.
+The standard installer adds Graphite Lab and keeps existing drivers.
 
 **Battery readings are experimental.** The app displays the values reported by the firmware. Voltage can stay unchanged for hours, and the time shown is when the app read the device. Accuracy at partial discharge still needs verification. The app skips the radio battery query if the firmware check fails. Cached Windows readings are labelled separately. Optional phone readings are kept as manual notes.
 
@@ -34,6 +38,7 @@ Use Windows x64, stable Rust for MSVC, Visual Studio C++ Build Tools and the Win
 cargo test --locked --release
 cargo build --locked --release
 ISCC.exe /FGraphiteLab-0.3.1-win-x64-Setup installer\GraphiteLab.iss
+ISCC.exe /DImportDrivers /FGraphiteLab-0.3.1-win-x64-Driver-Import installer\GraphiteLab.iss
 ```
 
 The portable binary is in `target\release`, and the installer is in `dist`. With a supported headset connected, run `cargo test --locked --release connected_device -- --ignored --nocapture` for a read-only hardware check. [GitHub Actions](.github/workflows/windows.yml) tests the code and builds the installer and checksum on Windows.

@@ -20,10 +20,23 @@ VersionInfoVersion={#GetVersionNumbersString(AppExe)}
 AppPublisher=Graphite Lab
 UninstallDisplayIcon={app}\Graphite Lab.exe
 SetupIconFile={#IconFile}
+#ifdef ImportDrivers
+  #ifndef TestPayload
+PrivilegesRequired=admin
+DefaultDirName={autopf}\Graphite Lab
+  #else
+PrivilegesRequired=lowest
+DefaultDirName={localappdata}\Programs\Graphite Lab
+  #endif
+MinVersion=10.0.22000
+ArchitecturesAllowed=x64os
+ArchiveExtraction=full
+#else
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\Graphite Lab
 MinVersion=10.0
 ArchitecturesAllowed=x64compatible
+#endif
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
 OutputBaseFilename={#OutputName}
@@ -60,4 +73,8 @@ Name: "{autodesktop}\Graphite Lab"; Filename: "{app}\Graphite Lab.exe"; Tasks: d
 
 [Run]
 Filename: "{app}\Graphite Lab.exe"; Description: "{cm:LaunchProgram,Graphite Lab}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+#endif
+
+#ifdef ImportDrivers
+  #include "DriverImport.iss"
 #endif
