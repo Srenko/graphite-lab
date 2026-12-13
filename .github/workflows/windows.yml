@@ -1,0 +1,72 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default stable
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run unit tests
+        run: cargo test --release --locked
+
+      - name: Lint
+        run: cargo clippy --release --locked --all-targets -- -D warnings
+
+      - name: Build Windows application
+        run: cargo build --release --locked
+
+      - name: Package per-user installer
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $package = (Get-Content Cargo.toml | Select-String '^version = "([^"]+)"$').Matches.Groups[1].Value
+          if (!$package) { throw 'Missing version' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$package") {
+            throw 'Tag and Cargo.toml versions differ'
+          }
+          $tool = Join-Path $env:RUNNER_TEMP 'inno'
+          $archive = "$tool.zip"
+          Invoke-WebRequest 'https://api.nuget.org/v3-flatcontainer/tools.innosetup/6.7.3/tools.innosetup.6.7.3.nupkg' -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne 'F780898E402FF80612CC8D9FCB8C6E02932BD1CB4C900FFDAA31F9341CFB49F4') {
+            throw 'Inno Setup package checksum mismatch'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $tool
+          $name = "GraphiteLab-$package-win-x64-Setup"
+          & "$tool\tools\ISCC.exe" "/F$name" installer\GraphiteLab.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash "dist\$name.exe").Hash
+          "$hash  $name.exe" | Set-Content dist\SHA256SUMS.txt -Encoding ascii
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: graphite-lab-windows-x64
+          path: |
+            dist/*-Setup.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14

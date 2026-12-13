@@ -1,0 +1,17 @@
+/target/
+/dist/
+/.idea/
+/.vscode/
+/.env
+*.exe
+*.dll
+*.pdb
+*.zip
+*.sys
+*.cat
+*.inf
+*.log
+*.tmp
+/latest-state.json
+/phone-battery.json
+/ff22-*.json
